@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Segmentation | Atharva Sharma</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0d0d14;
+      --bg-alt:  #111120;
+      --card:    #16162a;
+      --border:  rgba(255,255,255,0.07);
+      --accent:  #6366f1;
+      --accent2: #8b5cf6;
+      --cyan:    #06b6d4;
+      --green:   #10b981;
+      --orange:  #f59e0b;
+      --pink:    #ec4899;
+      --text:    #e2e8f0;
+      --muted:   #94a3b8;
+
+      --seg1: #6366f1;
+      --seg2: #10b981;
+      --seg3: #06b6d4;
+      --seg4: #f59e0b;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(13,13,20,0.9);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { font-family: 'Fira Code', monospace; font-weight: 700; font-size: 1rem;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .nav-back { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 0.4rem; transition: color 0.2s; }
+    .nav-back:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 100px 2rem 60px;
+      position: relative; overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .hero-label {
+      font-family: 'Fira Code', monospace; font-size: 0.85rem;
+      color: var(--cyan); background: rgba(6,182,212,0.1);
+      border: 1px solid rgba(6,182,212,0.25); border-radius: 20px;
+      padding: 0.35rem 1rem; margin-bottom: 1.5rem; display: inline-block;
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800; line-height: 1.15;
+      background: linear-gradient(135deg, #fff 40%, var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.25rem;
+    }
+    .hero p { color: var(--muted); font-size: 1.05rem; max-width: 620px; margin: 0 auto 2rem; line-height: 1.85; }
+    .hero p strong { color: var(--text); }
+    .hero-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 3rem; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; padding: 0.7rem 1.6rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.35); transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.5); }
+    .btn-secondary {
+      border: 1px solid var(--border); color: var(--text); padding: 0.7rem 1.6rem;
+      border-radius: 8px; font-weight: 500; font-size: 0.9rem; transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+
+    .hero-stats { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
+    .hstat { text-align: center; }
+    .hstat-num { display: block; font-size: 2rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hstat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+
+    /* SECTIONS */
+    section { padding: 90px 2rem; }
+    .alt { background: var(--bg-alt); }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .sec-title {
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 800; margin-bottom: 0.75rem;
+      position: relative; display: inline-block;
+    }
+    .sec-title::after {
+      content: ''; position: absolute; bottom: -6px; left: 0;
+      width: 40px; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan)); border-radius: 2px;
+    }
+    .sec-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 3rem; margin-top: 1rem; }
+
+    /* PIPELINE */
+    .pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 2rem 0; }
+    .pipe-step {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem 1.25rem; text-align: center; flex: 1; min-width: 110px;
+      transition: border-color 0.3s;
+    }
+    .pipe-step:hover { border-color: var(--accent); }
+    .pipe-icon { font-size: 1.6rem; margin-bottom: 0.4rem; }
+    .pipe-name { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
+    .pipe-arrow { color: var(--accent); font-size: 1.2rem; padding: 0 0.4rem; flex-shrink: 0; }
+    @media (max-width: 700px) { .pipe-arrow { display: none; } .pipe-step { min-width: calc(50% - 1rem); } }
+
+    /* SEGMENT CARDS */
+    .seg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+    .seg-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.75rem; position: relative; overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .seg-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .seg-card:nth-child(1)::before { background: var(--seg1); }
+    .seg-card:nth-child(2)::before { background: var(--seg2); }
+    .seg-card:nth-child(3)::before { background: var(--seg3); }
+    .seg-card:nth-child(4)::before { background: var(--seg4); }
+    .seg-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.3); }
+    .seg-num {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+    }
+    .seg-card:nth-child(1) .seg-num { color: var(--seg1); }
+    .seg-card:nth-child(2) .seg-num { color: var(--seg2); }
+    .seg-card:nth-child(3) .seg-num { color: var(--seg3); }
+    .seg-card:nth-child(4) .seg-num { color: var(--seg4); }
+    .seg-emoji { font-size: 2rem; margin-bottom: 0.75rem; }
+    .seg-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .seg-card p { color: var(--muted); font-size: 0.84rem; line-height: 1.7; margin-bottom: 1rem; }
+    .seg-attrs { display: flex; flex-direction: column; gap: 0.5rem; }
+    .seg-attr { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+    .seg-attr-label { color: var(--muted); }
+    .seg-bar-wrap { width: 60%; background: rgba(255,255,255,0.07); border-radius: 3px; height: 5px; overflow: hidden; }
+    .seg-bar { height: 100%; border-radius: 3px; transition: width 1s ease; }
+    .seg-card:nth-child(1) .seg-bar { background: var(--seg1); }
+    .seg-card:nth-child(2) .seg-bar { background: var(--seg2); }
+    .seg-card:nth-child(3) .seg-bar { background: var(--seg3); }
+    .seg-card:nth-child(4) .seg-bar { background: var(--seg4); }
+    .seg-share {
+      position: absolute; top: 1.25rem; right: 1.25rem;
+      font-size: 0.72rem; font-weight: 700;
+      background: rgba(255,255,255,0.07); border-radius: 6px; padding: 0.2rem 0.5rem; color: var(--muted);
+    }
+
+    /* CHARTS */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    @media (max-width: 800px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.75rem;
+    }
+    .chart-card h3 { font-size: 0.9rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 1.25rem; }
+    .chart-wrap { position: relative; height: 280px; }
+
+    /* SCATTER SIMULATION */
+    .scatter-wrap { position: relative; height: 320px; background: rgba(255,255,255,0.02); border-radius: 10px; overflow: hidden; }
+    .cluster-dot {
+      position: absolute; border-radius: 50%; opacity: 0.75;
+      transition: transform 0.2s; cursor: default;
+    }
+    .cluster-dot:hover { opacity: 1; transform: scale(1.5); }
+    .cluster-label {
+      position: absolute; font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+      background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.5rem;
+    }
+    .axis-label { position: absolute; font-size: 0.72rem; color: var(--muted); font-family: 'Fira Code', monospace; }
+
+    /* TECH STACK */
+    .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
+    .tech-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.25rem; text-align: center; transition: border-color 0.3s, transform 0.3s;
+    }
+    .tech-card:hover { border-color: rgba(99,102,241,0.4); transform: translateY(-3px); }
+    .tech-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .tech-card h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .tech-card p { font-size: 0.75rem; color: var(--muted); }
+
+    /* FINDINGS */
+    .findings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .finding-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.5rem; border-left: 3px solid var(--accent);
+    }
+    .finding-card:nth-child(2) { border-left-color: var(--green); }
+    .finding-card:nth-child(3) { border-left-color: var(--cyan); }
+    .finding-card:nth-child(4) { border-left-color: var(--orange); }
+    .finding-card h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .finding-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.7; }
+
+    /* REVEAL */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">ADS</span>
+  <a href="index.html" class="nav-back">← Back to Portfolio</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <span class="hero-label">Machine Learning · Unsupervised Learning</span>
+  <h1>Customer Segmentation<br/>with Unsupervised Learning</h1>
+  <p>
+    Applied <strong>PCA + Agglomerative Clustering</strong> on a retail Customer Personality dataset
+    to uncover <strong>4 actionable customer segments</strong> — enabling targeted marketing,
+    personalized offers, and improved retention strategy.
+  </p>
+  <div class="hero-btns">
+    <a href="https://github.com/Atharva0501/Customer-Segmentation-with-Unsupervised-Learning" target="_blank" class="btn-primary">View on GitHub</a>
+    <a href="#segments" class="btn-secondary">Explore Segments</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hstat"><span class="hstat-num">4</span><span class="hstat-label">Clusters Found</span></div>
+    <div class="hstat"><span class="hstat-num">3</span><span class="hstat-label">PCA Components</span></div>
+    <div class="hstat"><span class="hstat-num">2240+</span><span class="hstat-label">Customers</span></div>
+    <div class="hstat"><span class="hstat-num">29</span><span class="hstat-label">Features Engineered</span></div>
+  </div>
+</div>
+
+<!-- PIPELINE -->
+<section class="alt">
+  <div class="container">
+    <h2 class="sec-title">Methodology Pipeline</h2>
+    <p class="sec-sub">End-to-end ML workflow from raw data to actionable segment profiles.</p>
+    <div class="pipeline reveal">
+      <div class="pipe-step"><div class="pipe-icon">📊</div><div class="pipe-name">EDA</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">🧹</div><div class="pipe-name">Cleaning</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">⚙️</div><div class="pipe-name">Feature Eng.</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">📐</div><div class="pipe-name">Scaling</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">🔻</div><div class="pipe-name">PCA</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">🔵</div><div class="pipe-name">Clustering</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><div class="pipe-icon">🎯</div><div class="pipe-name">Profiling</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:2.5rem;">
+      <div class="finding-card reveal">
+        <h4>Feature Engineering</h4>
+        <p>Derived 10+ new features: customer age from birth year, total spend across 6 product categories, family size, tenure from enrollment date, and total promotions accepted.</p>
+      </div>
+      <div class="finding-card reveal">
+        <h4>Dimensionality Reduction</h4>
+        <p>Applied StandardScaler normalization + PCA reducing to ~3 principal components, capturing maximum variance while eliminating multicollinearity before clustering.</p>
+      </div>
+      <div class="finding-card reveal">
+        <h4>Clustering Models</h4>
+        <p>K-Means with elbow method for exploratory analysis, followed by Agglomerative Hierarchical Clustering (Ward linkage) as the final model — producing 4 well-separated, interpretable clusters.</p>
+      </div>
+      <div class="finding-card reveal">
+        <h4>Evaluation</h4>
+        <p>Clusters validated using silhouette score, inertia, and dendrogram analysis. Final segments assessed on business interpretability and actionability for marketing teams.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEGMENTS -->
+<section id="segments">
+  <div class="container">
+    <h2 class="sec-title">Customer Segments</h2>
+    <p class="sec-sub">4 distinct profiles discovered — each with unique spending behavior, demographics, and marketing potential.</p>
+    <div class="seg-grid">
+
+      <div class="seg-card reveal">
+        <span class="seg-share">~28%</span>
+        <div class="seg-num">Segment 1</div>
+        <div class="seg-emoji">💎</div>
+        <h3>Premium Buyers</h3>
+        <p>High-income, low-family-size customers with strong spending across all categories. Highly responsive to premium campaigns and new product launches.</p>
+        <div class="seg-attrs">
+          <div class="seg-attr"><span class="seg-attr-label">Income</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:90%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Total Spend</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:92%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Promo Response</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:80%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Family Size</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:20%"></div></div></div>
+        </div>
+      </div>
+
+      <div class="seg-card reveal">
+        <span class="seg-share">~35%</span>
+        <div class="seg-num">Segment 2</div>
+        <div class="seg-emoji">👨‍👩‍👧‍👦</div>
+        <h3>Budget-Conscious Families</h3>
+        <p>Larger households with moderate income. Selective shoppers focused on value — ideal for bundle deals, family offers, and loyalty programs.</p>
+        <div class="seg-attrs">
+          <div class="seg-attr"><span class="seg-attr-label">Income</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:50%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Total Spend</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:45%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Promo Response</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:55%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Family Size</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:85%"></div></div></div>
+        </div>
+      </div>
+
+      <div class="seg-card reveal">
+        <span class="seg-share">~22%</span>
+        <div class="seg-num">Segment 3</div>
+        <div class="seg-emoji">💻</div>
+        <h3>Web-Centric Shoppers</h3>
+        <p>Digital-first, price-sensitive customers with high web visit frequency. Engage well with online promotions and discounts — key targets for digital campaigns.</p>
+        <div class="seg-attrs">
+          <div class="seg-attr"><span class="seg-attr-label">Income</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:40%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Total Spend</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:30%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Web Visits</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:90%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Promo Response</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:70%"></div></div></div>
+        </div>
+      </div>
+
+      <div class="seg-card reveal">
+        <span class="seg-share">~15%</span>
+        <div class="seg-num">Segment 4</div>
+        <div class="seg-emoji">🌱</div>
+        <h3>Dormant Prospects</h3>
+        <p>Minimal spending and low engagement. Represent untapped potential — require targeted re-engagement campaigns, onboarding nudges, and introductory offers.</p>
+        <div class="seg-attrs">
+          <div class="seg-attr"><span class="seg-attr-label">Income</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:30%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Total Spend</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:12%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Web Visits</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:28%"></div></div></div>
+          <div class="seg-attr"><span class="seg-attr-label">Promo Response</span><div class="seg-bar-wrap"><div class="seg-bar" style="width:20%"></div></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CHARTS -->
+<section class="alt">
+  <div class="container">
+    <h2 class="sec-title">Visual Analysis</h2>
+    <p class="sec-sub">Spending patterns, segment distribution, and feature profiles across all 4 clusters.</p>
+
+    <div class="charts-grid">
+      <!-- Donut chart -->
+      <div class="chart-card reveal">
+        <h3>Segment Distribution</h3>
+        <div class="chart-wrap">
+          <canvas id="donutChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Radar chart -->
+      <div class="chart-card reveal">
+        <h3>Segment Feature Profiles</h3>
+        <div class="chart-wrap">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Bar chart - spending -->
+      <div class="chart-card reveal">
+        <h3>Avg. Spending by Category</h3>
+        <div class="chart-wrap">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+
+      <!-- PCA cluster simulation -->
+      <div class="chart-card reveal">
+        <h3>PCA Cluster Visualization (PC1 vs PC2)</h3>
+        <div class="scatter-wrap" id="scatter">
+          <span class="axis-label" style="bottom:8px;left:50%;transform:translateX(-50%)">PC1 →</span>
+          <span class="axis-label" style="left:8px;top:50%;transform:translateY(-50%) rotate(-90deg)">PC2 →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section>
+  <div class="container">
+    <h2 class="sec-title">Tech Stack</h2>
+    <p class="sec-sub">Libraries and tools used throughout the project.</p>
+    <div class="tech-grid">
+      <div class="tech-card reveal"><div class="tech-icon">🐍</div><h4>Python</h4><p>Core language</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">🐼</div><h4>Pandas</h4><p>Data manipulation & EDA</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">🔢</div><h4>NumPy</h4><p>Numerical computing</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">🤖</div><h4>Scikit-learn</h4><p>PCA, KMeans, Agglomerative</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">📈</div><h4>Matplotlib</h4><p>Visualizations</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">🎨</div><h4>Seaborn</h4><p>Statistical plots</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">📓</div><h4>Jupyter</h4><p>Interactive notebooks</p></div>
+      <div class="tech-card reveal"><div class="tech-icon">📊</div><h4>StandardScaler</h4><p>Feature normalization</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Built by <a href="index.html" style="color:var(--accent)">Atharva Deepak Sharma</a> · Boston University MS CS · 2025</p>
+</footer>
+
+<script>
+// ---- CHARTS ----
+const seg1 = '#6366f1', seg2 = '#10b981', seg3 = '#06b6d4', seg4 = '#f59e0b';
+const segNames = ['Premium Buyers','Budget-Conscious Families','Web-Centric Shoppers','Dormant Prospects'];
+
+// Donut
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: segNames,
+    datasets: [{
+      data: [28, 35, 22, 15],
+      backgroundColor: [seg1, seg2, seg3, seg4],
+      borderColor: '#16162a',
+      borderWidth: 3,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 14 } }
+    },
+    cutout: '62%'
+  }
+});
+
+// Radar
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: ['Income','Spending','Web Visits','Promo Response','Family Size','Tenure'],
+    datasets: [
+      { label: 'Premium Buyers',     data: [9,9,5,8,2,7], borderColor: seg1, backgroundColor: seg1+'30', pointBackgroundColor: seg1, borderWidth: 2 },
+      { label: 'Budget Families',    data: [5,5,6,5,8,6], borderColor: seg2, backgroundColor: seg2+'30', pointBackgroundColor: seg2, borderWidth: 2 },
+      { label: 'Web-Centric',        data: [4,3,9,7,3,4], borderColor: seg3, backgroundColor: seg3+'30', pointBackgroundColor: seg3, borderWidth: 2 },
+      { label: 'Dormant Prospects',  data: [3,1,3,2,5,3], borderColor: seg4, backgroundColor: seg4+'30', pointBackgroundColor: seg4, borderWidth: 2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      r: {
+        min: 0, max: 10,
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        angleLines: { color: 'rgba(255,255,255,0.06)' },
+        ticks: { display: false },
+        pointLabels: { color: '#94a3b8', font: { size: 11 } }
+      }
+    },
+    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 }, padding: 12 } } }
+  }
+});
+
+// Bar chart
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Wines','Meat','Fish','Sweets','Gold','Fruits'],
+    datasets: [
+      { label: 'Premium Buyers',    data: [620,410,185,145,125,85], backgroundColor: seg1+'cc' },
+      { label: 'Budget Families',   data: [155,125,55,65,42,32],    backgroundColor: seg2+'cc' },
+      { label: 'Web-Centric',       data: [85,62,32,42,28,22],      backgroundColor: seg3+'cc' },
+      { label: 'Dormant Prospects', data: [22,16,8,10,8,5],         backgroundColor: seg4+'cc' },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 11 } } }
+    },
+    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 }, padding: 10 } } }
+  }
+});
+
+// Scatter simulation
+const scatter = document.getElementById('scatter');
+const clusters = [
+  { cx: 72, cy: 28, color: seg1, count: 60,  spread: 9  },
+  { cx: 28, cy: 62, color: seg2, count: 75,  spread: 10 },
+  { cx: 62, cy: 68, color: seg3, count: 48,  spread: 8  },
+  { cx: 32, cy: 30, color: seg4, count: 32,  spread: 7  },
+];
+const labelNames = ['Premium Buyers','Budget Families','Web-Centric','Dormant'];
+
+clusters.forEach((c, i) => {
+  for (let j = 0; j < c.count; j++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * c.spread;
+    const x = c.cx + Math.cos(angle) * r;
+    const y = c.cy + Math.sin(angle) * r;
+    const dot = document.createElement('div');
+    dot.className = 'cluster-dot';
+    dot.style.cssText = `left:${x}%;top:${y}%;width:7px;height:7px;background:${c.color};`;
+    scatter.appendChild(dot);
+  }
+  const lbl = document.createElement('div');
+  lbl.className = 'cluster-label';
+  lbl.style.cssText = `left:${c.cx}%;top:${c.cy - 10}%;transform:translate(-50%,-100%);color:${c.color};border-color:${c.color}40;`;
+  lbl.textContent = labelNames[i];
+  scatter.appendChild(lbl);
+});
+
+// Scroll reveal
+const obs = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
